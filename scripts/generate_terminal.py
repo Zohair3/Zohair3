@@ -3,6 +3,9 @@
 
 The ASCII portrait in assets/luffy_ascii.txt was converted from QuickDuck's
 free personal-use Luffy line art (luffy_close_up_straw_hat_smile).
+
+To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
+run `python scripts/generate_terminal.py`, then commit and push this repo.
 """
 from html import escape
 from pathlib import Path
@@ -12,17 +15,19 @@ ASCII_FILE = ROOT / "assets" / "luffy_ascii.txt"
 OUT_FILE = ROOT / "terminal.svg"
 
 WIDTH = 1160
-HEIGHT = 640
+HEIGHT = 650
 
 BG_TOP = "#0b111b"
-BG_BOTTOM = "#080c14"
+BG_BOTTOM = "#070b12"
 BORDER = "#253247"
-CREAM = "#f2e8d5"
+GOLD = "#ffd479"
+CREAM = "#f4e6d0"
+CORAL = "#ff8f7a"
 GREEN = "#7ee787"
 AMBER = "#ffa657"
 CYAN = "#9cdcfe"
 WHITE = "#f0f6fc"
-DIM = "#4b5d73"
+DIM = "#52647a"
 DARK_DIM = "#334155"
 
 PROFILE_FIELDS = [
@@ -42,13 +47,12 @@ PROFILE_FIELDS = [
 CONTACT_FIELDS = [
     ("X", "x.com/KlockSmith009"),
     ("GitHub", "github.com/Zohair3"),
-    ("Live", "signal-leaderboard.vercel.app"),
 ]
 
 STAT_FIELDS = [
     ("Repos", "3 (2 public)"),
     ("Contributions", "17 this year"),
-    ("Featured", "Signal Leaderboard"),
+    ("Status", "building cool things"),
 ]
 
 DOT_COLUMN = 36
@@ -76,6 +80,14 @@ def section_parts(title):
     return [(title, WHITE, "600"), (" " + "-" * 10, DARK_DIM)]
 
 
+def art_color(index):
+    if index < 15:
+        return GOLD
+    if index < 30:
+        return CREAM
+    return CORAL
+
+
 def main():
     art_lines = [line.rstrip() for line in ASCII_FILE.read_text(encoding="utf-8").splitlines()]
     while art_lines and not art_lines[0]:
@@ -83,81 +95,102 @@ def main():
     while art_lines and not art_lines[-1]:
         art_lines.pop()
 
+    art_rows = []
     art_size = 11.5
-    art_leading = 11.8
-    art_spans = []
+    art_leading = 11.6
+    art_y = 88
     for i, line in enumerate(art_lines):
-        dy = "0" if i == 0 else f"{art_leading:.2f}"
-        art_spans.append(
-            f'<tspan x="54" dy="{dy}">{escape(line)}</tspan>'
+        y = art_y + i * art_leading
+        art_rows.append(
+            f'<text x="52" y="{y:.2f}" class="mono" font-size="{art_size}" '
+            f'fill="{art_color(i)}" xml:space="preserve">{escape(line)}</text>'
         )
 
     rows = []
     panel_x = 484
 
-    def text_line(y, parts, size=13.5, anchor=None):
-        anchor_attr = f' text-anchor="{anchor}"' if anchor else ""
+    def text_line(y, parts, size=13.5, weight=None):
+        weight_attr = f' font-weight="{weight}"' if weight else ""
         rows.append(
             f'<text x="{panel_x}" y="{y}" class="mono" font-size="{size}" '
-            f'xml:space="preserve"{anchor_attr}>{spans(parts)}</text>'
+            f'xml:space="preserve"{weight_attr}>{spans(parts)}</text>'
         )
 
-    # Header
-    rows.append(
-        f'<text x="{panel_x}" y="66" class="mono" font-size="19" font-weight="700" '
-        f'xml:space="preserve"><tspan fill="{GREEN}">zohair3@github</tspan>'
-        f'<tspan fill="{DIM}">  ~/singularity</tspan></text>'
-    )
-    text_line(89, [("-" * 54, DARK_DIM)], size=13)
+    # Shell prompt line at top of fetch panel
+    text_line(82, [
+        ("zohair3@github", GREEN, "600"),
+        (" ~ ", DIM),
+        ("$ ", GOLD, "600"),
+        ("neofetch", CYAN),
+    ], size=15.5)
+    text_line(104, [("-" * 54, DARK_DIM)], size=13)
 
-    y = 118
+    y = 134
     lh = 23.5
     for label, value in PROFILE_FIELDS:
         text_line(y, field_parts(label, value))
         y += lh
 
-    y += 12
+    y += 14
     text_line(y, section_parts("Contact"), size=13.5)
     y += lh
     for label, value in CONTACT_FIELDS:
         text_line(y, field_parts(label, value))
         y += lh
 
-    y += 12
+    y += 14
     text_line(y, section_parts("GitHub Stats"), size=13.5)
     y += lh
     for i, (label, value) in enumerate(STAT_FIELDS):
-        color = GREEN if label in ("Contributions", "Featured") else CYAN
+        color = GREEN if label in ("Contributions", "Status") else CYAN
         text_line(y, field_parts(label, value, color))
         y += lh
+
+    # Bottom shell prompt with a static block cursor
+    text_line(612, [
+        ("zohair3@github", GREEN, "600"),
+        (" ~ ", DIM),
+        ("$ ", GOLD, "600"),
+        ("█", CREAM),
+    ], size=14.5)
 
     svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
   <title id="title">KlockSmith terminal profile</title>
-  <desc id="desc">Dark terminal card with an ASCII portrait of Luffy in a straw hat and profile details for Zohair3, also known as KlockSmith.</desc>
+  <desc id="desc">Dark terminal window with a gold, cream, and coral ASCII portrait of Luffy in a straw hat and terminal profile details for Zohair3, also known as KlockSmith.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="{BG_TOP}"/>
       <stop offset="1" stop-color="{BG_BOTTOM}"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.26" cy="0.46" r="0.55">
-      <stop offset="0" stop-color="#2b4a73" stop-opacity="0.20"/>
-      <stop offset="1" stop-color="#2b4a73" stop-opacity="0"/>
+    <radialGradient id="glow" cx="0.25" cy="0.47" r="0.55">
+      <stop offset="0" stop-color="#31517d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#31517d" stop-opacity="0"/>
     </radialGradient>
+    <clipPath id="cardClip">
+      <rect x="8" y="8" width="1144" height="634" rx="22"/>
+    </clipPath>
     <style>
       .mono {{ font-family: 'Cascadia Mono', 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', 'Courier New', monospace; }}
     </style>
   </defs>
 
-  <rect x="8" y="8" width="1144" height="624" rx="24" fill="url(#bg)" stroke="{BORDER}" stroke-width="1.5"/>
-  <rect x="8" y="8" width="1144" height="624" rx="24" fill="url(#glow)"/>
-  <rect x="9.5" y="9.5" width="1141" height="621" rx="22.5" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+  <rect x="8" y="8" width="1144" height="634" rx="22" fill="url(#bg)"/>
+  <g clip-path="url(#cardClip)">
+    <rect x="8" y="8" width="1144" height="634" fill="url(#glow)"/>
+    <rect x="8" y="8" width="1144" height="42" fill="#0e1521"/>
+    <line x1="8" y1="50" x2="1152" y2="50" stroke="#1e2c3f" stroke-width="1"/>
+    <circle cx="34" cy="29" r="5.5" fill="#ff5f57"/>
+    <circle cx="54" cy="29" r="5.5" fill="#febc2e"/>
+    <circle cx="74" cy="29" r="5.5" fill="#28c840"/>
+    <text x="580" y="34" text-anchor="middle" class="mono" font-size="12" fill="#8b9bb0">zohair3@github — zsh — ~/singularity</text>
+    <text x="1116" y="34" text-anchor="end" class="mono" font-size="12" fill="{DIM}">80×24</text>
 
-  <text x="54" y="58" class="mono" font-size="{art_size}" fill="{CREAM}" xml:space="preserve" aria-label="ASCII art portrait of Luffy">{''.join(art_spans)}</text>
-
-  {''.join(rows)}
-
-  <text x="1096" y="606" class="mono" font-size="11" fill="{DIM}" text-anchor="end" xml:space="preserve">fetch --profile=zohair3</text>
+    {''.join(art_rows)}
+    {''.join(rows)}
+  </g>
+  <rect x="8" y="8" width="1144" height="634" rx="22" fill="none" stroke="{BORDER}" stroke-width="1.5"/>
+  <rect x="9.5" y="9.5" width="1141" height="631" rx="20.5" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
 </svg>
 '''
     OUT_FILE.write_text(svg, encoding="utf-8")
