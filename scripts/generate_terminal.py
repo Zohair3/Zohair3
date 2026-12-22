@@ -53,6 +53,7 @@ STAT_FIELDS = [
     ("Repos", "3 (2 public)"),
     ("Contributions", "17 this year"),
     ("Status", "building cool things"),
+    ("Signal", "154 models · v1.1.0"),
 ]
 
 DOT_COLUMN = 36

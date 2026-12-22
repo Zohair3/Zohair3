@@ -9,3 +9,5 @@
 </p>
 
 <p align="center"><b>Fully AI pilled.</b> Building cool &amp; useful things: tools, apps, and AI benchmarking research.</p>
+
+<p align="center"><sub><a href="https://signal-leaderboard.vercel.app/">Signal</a> · 154 models · v1.1.0</sub></p>
