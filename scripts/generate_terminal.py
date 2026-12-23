@@ -2,10 +2,10 @@
 """Generate terminal.svg for the Zohair3 GitHub profile README.
 
 The portrait is a 64x32 Braille dot matrix converted from Zohair3's GitHub
-avatar (Luffy), with one RGB color per cell sampled from the same image.
-Cells are drawn as SVG dots so the art does not depend on a Braille font.
-Text uses the embedded Departure Mono pixel font (MIT) on a flat terminal
-background, with no gradients, glow, or rounded window chrome.
+avatar (Luffy), with one RGB color per cell sampled and tone-mapped from the
+same image. Cells are drawn as SVG dots so the art does not depend on a
+Braille font. Text uses the embedded Departure Mono pixel font (MIT) on a
+flat warm terminal palette, with no gradients, glow, or rounded window chrome.
 
 To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
 run `python scripts/generate_terminal.py`, then commit and push this repo.
@@ -23,18 +23,18 @@ OUT_FILE = ROOT / "terminal.svg"
 WIDTH = 1160
 HEIGHT = 650
 
-BG = "#0c0c0c"
-TITLE_BG = "#141414"
-BORDER = "#2a2a2a"
-TITLE_FG = "#8a8a8a"
-DIM = "#5a5a5a"
-DOTS = "#3a3a3a"
-LABEL = "#61d6d6"
-VALUE = "#cccccc"
-GREEN = "#16c60c"
-BLUE = "#3b78ff"
-YELLOW = "#f9f1a5"
-WHITE = "#f2f2f2"
+BG = "#1c1917"
+TITLE_BG = "#171412"
+BORDER = "#3a322d"
+TITLE_FG = "#b8a99a"
+DIM = "#7c6f64"
+DOTS = "#4a403a"
+LABEL = "#f5a97f"
+VALUE = "#f2e5d5"
+GREEN = "#a6d189"
+BLUE = "#8fc7d6"
+YELLOW = "#f6c177"
+WHITE = "#f2e5d5"
 
 PROFILE_FIELDS = [
     ("OS", "Windows 11 · Android"),
