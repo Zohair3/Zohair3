@@ -5,7 +5,8 @@ The portrait is a 64x32 Braille dot matrix converted from Zohair3's GitHub
 avatar (Luffy), with one RGB color per cell sampled and tone-mapped from the
 same image. Cells are drawn as SVG dots so the art does not depend on a
 Braille font. Text uses the embedded Departure Mono pixel font (MIT) on a
-flat warm terminal palette, with no gradients, glow, or rounded window chrome.
+dark terminal palette with subtle CRT scanlines, with no gradients, glow, or
+rounded window chrome.
 
 To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
 run `python scripts/generate_terminal.py`, then commit and push this repo.
@@ -23,18 +24,19 @@ OUT_FILE = ROOT / "terminal.svg"
 WIDTH = 1160
 HEIGHT = 650
 
-BG = "#1c1917"
-TITLE_BG = "#171412"
-BORDER = "#3a322d"
-TITLE_FG = "#b8a99a"
-DIM = "#7c6f64"
-DOTS = "#4a403a"
-LABEL = "#f5a97f"
-VALUE = "#f2e5d5"
-GREEN = "#a6d189"
-BLUE = "#8fc7d6"
-YELLOW = "#f6c177"
-WHITE = "#f2e5d5"
+BG = "#0d1117"
+TITLE_BG = "#161b22"
+BORDER = "#30363d"
+TITLE_FG = "#8b949e"
+DIM = "#6e7681"
+DOTS = "#30363d"
+HEADING = "#79c0ff"
+LABEL = "#ffa657"
+VALUE = "#e6edf3"
+GREEN = "#7ee787"
+BLUE = "#79c0ff"
+YELLOW = "#ffd479"
+WHITE = "#f0f6fc"
 
 PROFILE_FIELDS = [
     ("OS", "Windows 11 · Android"),
@@ -90,7 +92,7 @@ def field_parts(label, value, value_color=VALUE):
 
 
 def section_parts(title):
-    return [(title, WHITE), (" " + "-" * 10, DOTS)]
+    return [(title, HEADING), (" " + "-" * 10, DOTS)]
 
 
 def build_art():
@@ -186,12 +188,15 @@ def main():
     svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
   <title id="title">KlockSmith terminal profile</title>
-  <desc id="desc">Flat dark terminal window with a full-color dot-matrix portrait of Luffy in a straw hat, converted from Zohair3's GitHub avatar, and terminal profile details for Zohair3, also known as KlockSmith.</desc>
+  <desc id="desc">Dark terminal window with subtle CRT scanlines and a full-color dot-matrix portrait of Luffy in a straw hat, converted from Zohair3's GitHub avatar, plus terminal profile details for Zohair3, also known as KlockSmith.</desc>
   <defs>
     <style>
       @font-face {{ font-family: 'Departure Mono'; src: url(data:font/woff2;base64,{font_b64}) format('woff2'); }}
       .mono {{ font-family: 'Departure Mono', 'Cascadia Mono', Consolas, monospace; }}
     </style>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000000" opacity="0.18"/>
+    </pattern>
   </defs>
   <rect x="0" y="0" width="{WIDTH}" height="{HEIGHT}" fill="{BG}"/>
   <rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{HEIGHT - 1}" fill="none" stroke="{BORDER}" stroke-width="1"/>
@@ -201,6 +206,7 @@ def main():
   <text x="1140" y="23" text-anchor="end" class="mono" font-size="16" fill="{DIM}">80×24</text>
   {art}
   {''.join(rows)}
+  <rect x="0" y="0" width="{WIDTH}" height="{HEIGHT}" fill="url(#scan)"/>
 </svg>
 '''
     OUT_FILE.write_text(svg, encoding="utf-8")
