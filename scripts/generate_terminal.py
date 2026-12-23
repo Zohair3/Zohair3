@@ -4,32 +4,37 @@
 The portrait is a 64x32 Braille dot matrix converted from Zohair3's GitHub
 avatar (Luffy), with one RGB color per cell sampled from the same image.
 Cells are drawn as SVG dots so the art does not depend on a Braille font.
+Text uses the embedded Departure Mono pixel font (MIT) on a flat terminal
+background, with no gradients, glow, or rounded window chrome.
 
 To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
 run `python scripts/generate_terminal.py`, then commit and push this repo.
 """
+import base64
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASCII_FILE = ROOT / "assets" / "luffy_ascii.txt"
 COLOR_FILE = ROOT / "assets" / "luffy_colors.txt"
+FONT_FILE = ROOT / "assets" / "DepartureMono-Regular.woff2"
 OUT_FILE = ROOT / "terminal.svg"
 
 WIDTH = 1160
 HEIGHT = 650
 
-BG_TOP = "#0b111b"
-BG_BOTTOM = "#070b12"
-BORDER = "#253247"
-GOLD = "#ffd479"
-CREAM = "#f4e6d0"
-GREEN = "#7ee787"
-AMBER = "#ffa657"
-CYAN = "#9cdcfe"
-WHITE = "#f0f6fc"
-DIM = "#52647a"
-DARK_DIM = "#334155"
+BG = "#0c0c0c"
+TITLE_BG = "#141414"
+BORDER = "#2a2a2a"
+TITLE_FG = "#8a8a8a"
+DIM = "#5a5a5a"
+DOTS = "#3a3a3a"
+LABEL = "#61d6d6"
+VALUE = "#cccccc"
+GREEN = "#16c60c"
+BLUE = "#3b78ff"
+YELLOW = "#f9f1a5"
+WHITE = "#f2f2f2"
 
 PROFILE_FIELDS = [
     ("OS", "Windows 11 · Android"),
@@ -57,7 +62,7 @@ STAT_FIELDS = [
     ("Signal", "154 models · v1.1.0"),
 ]
 
-DOT_COLUMN = 36
+DOT_COLUMN = 32
 
 # Portrait placement in the card, and the Braille dot positions per cell.
 ART_X = 26
@@ -71,25 +76,21 @@ DOT_BITS = (
 
 
 def spans(parts):
-    out = []
-    for text, color, *rest in parts:
-        weight = f' font-weight="{rest[0]}"' if rest else ""
-        out.append(f'<tspan fill="{color}"{weight}>{escape(text)}</tspan>')
-    return "".join(out)
+    return "".join(f'<tspan fill="{color}">{escape(text)}</tspan>' for text, color in parts)
 
 
-def field_parts(label, value, value_color=CYAN):
+def field_parts(label, value, value_color=VALUE):
     lab = f"{label}:"
     dots = "." * max(4, DOT_COLUMN - len(lab))
     return [
-        (lab, AMBER),
-        (" " + dots + " ", DARK_DIM),
+        (lab, LABEL),
+        (" " + dots + " ", DOTS),
         (value, value_color),
     ]
 
 
 def section_parts(title):
-    return [(title, WHITE, "600"), (" " + "-" * 10, DARK_DIM)]
+    return [(title, WHITE), (" " + "-" * 10, DOTS)]
 
 
 def build_art():
@@ -133,25 +134,25 @@ def build_art():
 
 def main():
     art, art_row_count = build_art()
+    font_b64 = base64.b64encode(FONT_FILE.read_bytes()).decode("ascii")
 
     rows = []
     panel_x = 484
 
-    def text_line(y, parts, size=13.5, weight=None):
-        weight_attr = f' font-weight="{weight}"' if weight else ""
+    def text_line(y, parts, size=15):
         rows.append(
             f'<text x="{panel_x}" y="{y}" class="mono" font-size="{size}" '
-            f'xml:space="preserve"{weight_attr}>{spans(parts)}</text>'
+            f'xml:space="preserve">{spans(parts)}</text>'
         )
 
     # Shell prompt line at top of fetch panel
     text_line(82, [
-        ("zohair3@github", GREEN, "600"),
-        (" ~ ", DIM),
-        ("$ ", GOLD, "600"),
-        ("neofetch", CYAN),
-    ], size=15.5)
-    text_line(104, [("-" * 54, DARK_DIM)], size=13)
+        ("zohair3@github", GREEN),
+        (" ~ ", BLUE),
+        ("$ ", YELLOW),
+        ("neofetch", WHITE),
+    ], size=22)
+    text_line(104, [("-" * 54, DOTS)])
 
     y = 134
     lh = 23.5
@@ -160,65 +161,46 @@ def main():
         y += lh
 
     y += 14
-    text_line(y, section_parts("Contact"), size=13.5)
+    text_line(y, section_parts("Contact"))
     y += lh
     for label, value in CONTACT_FIELDS:
         text_line(y, field_parts(label, value))
         y += lh
 
     y += 14
-    text_line(y, section_parts("GitHub Stats"), size=13.5)
+    text_line(y, section_parts("GitHub Stats"))
     y += lh
-    for i, (label, value) in enumerate(STAT_FIELDS):
-        color = GREEN if label in ("Contributions", "Status") else CYAN
+    for label, value in STAT_FIELDS:
+        color = GREEN if label in ("Contributions", "Status") else VALUE
         text_line(y, field_parts(label, value, color))
         y += lh
 
     # Bottom shell prompt with a static block cursor
     text_line(612, [
-        ("zohair3@github", GREEN, "600"),
-        (" ~ ", DIM),
-        ("$ ", GOLD, "600"),
-        ("█", CREAM),
-    ], size=14.5)
+        ("zohair3@github", GREEN),
+        (" ~ ", BLUE),
+        ("$ ", YELLOW),
+        ("█", WHITE),
+    ], size=22)
 
     svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
   <title id="title">KlockSmith terminal profile</title>
-  <desc id="desc">Dark terminal window with a full-color dot-matrix portrait of Luffy in a straw hat, converted from Zohair3's GitHub avatar, and terminal profile details for Zohair3, also known as KlockSmith.</desc>
+  <desc id="desc">Flat dark terminal window with a full-color dot-matrix portrait of Luffy in a straw hat, converted from Zohair3's GitHub avatar, and terminal profile details for Zohair3, also known as KlockSmith.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="{BG_TOP}"/>
-      <stop offset="1" stop-color="{BG_BOTTOM}"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.25" cy="0.47" r="0.55">
-      <stop offset="0" stop-color="#31517d" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#31517d" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="cardClip">
-      <rect x="8" y="8" width="1144" height="634" rx="22"/>
-    </clipPath>
     <style>
-      .mono {{ font-family: 'Cascadia Mono', 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', 'Courier New', monospace; }}
+      @font-face {{ font-family: 'Departure Mono'; src: url(data:font/woff2;base64,{font_b64}) format('woff2'); }}
+      .mono {{ font-family: 'Departure Mono', 'Cascadia Mono', Consolas, monospace; }}
     </style>
   </defs>
-
-  <rect x="8" y="8" width="1144" height="634" rx="22" fill="url(#bg)"/>
-  <g clip-path="url(#cardClip)">
-    <rect x="8" y="8" width="1144" height="634" fill="url(#glow)"/>
-    <rect x="8" y="8" width="1144" height="42" fill="#0e1521"/>
-    <line x1="8" y1="50" x2="1152" y2="50" stroke="#1e2c3f" stroke-width="1"/>
-    <circle cx="34" cy="29" r="5.5" fill="#ff5f57"/>
-    <circle cx="54" cy="29" r="5.5" fill="#febc2e"/>
-    <circle cx="74" cy="29" r="5.5" fill="#28c840"/>
-    <text x="580" y="34" text-anchor="middle" class="mono" font-size="12" fill="#8b9bb0">zohair3@github — zsh — ~/singularity</text>
-    <text x="1116" y="34" text-anchor="end" class="mono" font-size="12" fill="{DIM}">80×24</text>
-
-    {art}
-    {''.join(rows)}
-  </g>
-  <rect x="8" y="8" width="1144" height="634" rx="22" fill="none" stroke="{BORDER}" stroke-width="1.5"/>
-  <rect x="9.5" y="9.5" width="1141" height="631" rx="20.5" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+  <rect x="0" y="0" width="{WIDTH}" height="{HEIGHT}" fill="{BG}"/>
+  <rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{HEIGHT - 1}" fill="none" stroke="{BORDER}" stroke-width="1"/>
+  <rect x="1" y="1" width="{WIDTH - 2}" height="33" fill="{TITLE_BG}"/>
+  <line x1="1" y1="34" x2="{WIDTH - 1}" y2="34" stroke="{BORDER}" stroke-width="1"/>
+  <text x="20" y="23" class="mono" font-size="16" fill="{TITLE_FG}">zohair3@github: ~/singularity</text>
+  <text x="1140" y="23" text-anchor="end" class="mono" font-size="16" fill="{DIM}">80×24</text>
+  {art}
+  {''.join(rows)}
 </svg>
 '''
     OUT_FILE.write_text(svg, encoding="utf-8")
