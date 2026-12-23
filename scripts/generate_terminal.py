@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate terminal.svg for the Zohair3 GitHub profile README.
+"""Generate terminal.svg and footer.svg for the Zohair3 GitHub profile README.
 
 The portrait is a 64x32 Braille dot matrix converted from Zohair3's GitHub
 avatar (Luffy), with one RGB color per cell sampled and tone-mapped from the
@@ -8,8 +8,8 @@ Braille font. Text uses the embedded Departure Mono pixel font (MIT) on a
 dark terminal palette with subtle CRT scanlines, with no gradients, glow, or
 rounded window chrome.
 
-To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
-run `python scripts/generate_terminal.py`, then commit and push this repo.
+To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS /
+BIO_* below, run `python scripts/generate_terminal.py`, then commit and push.
 """
 import base64
 from html import escape
@@ -20,9 +20,11 @@ ASCII_FILE = ROOT / "assets" / "luffy_ascii.txt"
 COLOR_FILE = ROOT / "assets" / "luffy_colors.txt"
 FONT_FILE = ROOT / "assets" / "DepartureMono-Regular.woff2"
 OUT_FILE = ROOT / "terminal.svg"
+FOOTER_FILE = ROOT / "footer.svg"
 
 WIDTH = 1160
 HEIGHT = 650
+FOOTER_HEIGHT = 146
 
 BG = "#0d1117"
 TITLE_BG = "#161b22"
@@ -63,6 +65,9 @@ STAT_FIELDS = [
     ("Status", "building cool things"),
     ("Signal", "154 models · v1.1.0"),
 ]
+
+BIO_HIGHLIGHT = "Fully AI pilled."
+BIO_REST = " Building cool & useful things: tools, apps, and AI benchmarking research."
 
 DOT_COLUMN = 32
 
@@ -211,6 +216,40 @@ def main():
 '''
     OUT_FILE.write_text(svg, encoding="utf-8")
     print(f"wrote {OUT_FILE} ({len(svg)} bytes, {art_row_count} art rows)")
+
+    footer_prompt = spans([
+        ("zohair3@github", GREEN),
+        (" ~ ", BLUE),
+        ("$ ", YELLOW),
+    ])
+    bio_desc = escape(BIO_HIGHLIGHT + BIO_REST)
+    footer_svg = f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{FOOTER_HEIGHT}" viewBox="0 0 {WIDTH} {FOOTER_HEIGHT}" role="img" aria-labelledby="title desc">
+  <title id="title">KlockSmith terminal footer</title>
+  <desc id="desc">Terminal prompt footer: {bio_desc}</desc>
+  <defs>
+    <style>
+      @font-face {{ font-family: 'Departure Mono'; src: url(data:font/woff2;base64,{font_b64}) format('woff2'); }}
+      .mono {{ font-family: 'Departure Mono', 'Cascadia Mono', Consolas, monospace; }}
+      .cursor {{ animation: blink 1.1s steps(2, start) infinite; }}
+      @keyframes blink {{ to {{ visibility: hidden; }} }}
+      @media (prefers-reduced-motion: reduce) {{ .cursor {{ animation: none; }} }}
+    </style>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000000" opacity="0.18"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="{WIDTH}" height="{FOOTER_HEIGHT}" fill="{BG}"/>
+  <rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{FOOTER_HEIGHT - 1}" fill="none" stroke="{BORDER}" stroke-width="1"/>
+  <text x="26" y="36" class="mono" font-size="18" xml:space="preserve">{footer_prompt}{spans([("cat about.txt", WHITE)])}</text>
+  <text x="26" y="80" class="mono" font-size="18" xml:space="preserve">{spans([(BIO_HIGHLIGHT, YELLOW), (BIO_REST, VALUE)])}</text>
+  <text x="26" y="126" class="mono" font-size="18" xml:space="preserve">{footer_prompt}<tspan class="cursor" fill="{WHITE}">█</tspan></text>
+  <text x="1140" y="126" text-anchor="end" class="mono" font-size="15" fill="{DIM}"># links below</text>
+  <rect x="0" y="0" width="{WIDTH}" height="{FOOTER_HEIGHT}" fill="url(#scan)"/>
+</svg>
+'''
+    FOOTER_FILE.write_text(footer_svg, encoding="utf-8")
+    print(f"wrote {FOOTER_FILE} ({len(footer_svg)} bytes)")
 
 
 if __name__ == "__main__":
