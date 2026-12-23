@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate terminal.svg for the Zohair3 GitHub profile README.
 
-The ASCII portrait in assets/luffy_ascii.txt was converted from QuickDuck's
-free personal-use Luffy line art (luffy_close_up_straw_hat_smile).
+The portrait is a 64x32 Braille dot matrix converted from Zohair3's GitHub
+avatar (Luffy), with one RGB color per cell sampled from the same image.
+Cells are drawn as SVG dots so the art does not depend on a Braille font.
 
 To refresh the card: edit PROFILE_FIELDS / CONTACT_FIELDS / STAT_FIELDS below,
 run `python scripts/generate_terminal.py`, then commit and push this repo.
@@ -12,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASCII_FILE = ROOT / "assets" / "luffy_ascii.txt"
+COLOR_FILE = ROOT / "assets" / "luffy_colors.txt"
 OUT_FILE = ROOT / "terminal.svg"
 
 WIDTH = 1160
@@ -22,7 +24,6 @@ BG_BOTTOM = "#070b12"
 BORDER = "#253247"
 GOLD = "#ffd479"
 CREAM = "#f4e6d0"
-CORAL = "#ff8f7a"
 GREEN = "#7ee787"
 AMBER = "#ffa657"
 CYAN = "#9cdcfe"
@@ -58,6 +59,16 @@ STAT_FIELDS = [
 
 DOT_COLUMN = 36
 
+# Portrait placement in the card, and the Braille dot positions per cell.
+ART_X = 26
+ART_Y = 134
+ART_SIZE = 432
+DOT_RADIUS = 0.36  # fraction of dot spacing
+DOT_BITS = (
+    (0x01, 0, 0), (0x02, 0, 1), (0x04, 0, 2), (0x40, 0, 3),
+    (0x08, 1, 0), (0x10, 1, 1), (0x20, 1, 2), (0x80, 1, 3),
+)
+
 
 def spans(parts):
     out = []
@@ -81,31 +92,47 @@ def section_parts(title):
     return [(title, WHITE, "600"), (" " + "-" * 10, DARK_DIM)]
 
 
-def art_color(index):
-    if index < 15:
-        return GOLD
-    if index < 30:
-        return CREAM
-    return CORAL
+def build_art():
+    art_lines = ASCII_FILE.read_text(encoding="utf-8").splitlines()
+    color_lines = COLOR_FILE.read_text(encoding="utf-8").splitlines()
+    if not art_lines or len(art_lines) != len(color_lines):
+        raise ValueError("portrait and color map must have the same row count")
+    rows = len(art_lines)
+    cols = len(art_lines[0])
+    if rows * 2 != cols:
+        raise ValueError("portrait must be 2:1 cells for a square dot grid")
+    spacing = ART_SIZE / (cols * 2)
+    dots = {}
+    for r, (line, colors) in enumerate(zip(art_lines, color_lines)):
+        palette = colors.split()
+        if len(line) != cols or len(palette) != cols:
+            raise ValueError(f"portrait row {r + 1} has the wrong width")
+        for c, (char, color) in enumerate(zip(line, palette)):
+            bits = ord(char) - 0x2800
+            if not 0 <= bits <= 0xFF:
+                raise ValueError(f"expected Braille cells, got {char!r}")
+            if len(color) != 7 or not color.startswith("#"):
+                raise ValueError(f"expected #rrggbb color, got {color!r}")
+            for bit, dc, dr in DOT_BITS:
+                if bits & bit:
+                    x = ART_X + (c * 2 + dc + 0.5) * spacing
+                    y = ART_Y + (r * 4 + dr + 0.5) * spacing
+                    dots.setdefault(color, []).append(f"M{x:.1f} {y:.1f}h.01")
+    paths = [
+        f'<path d="{"".join(dots[color])}" stroke="{color}"/>'
+        for color in sorted(dots)
+    ]
+    art = (
+        f'<g fill="none" stroke-width="{2 * spacing * DOT_RADIUS:.2f}" '
+        'stroke-linecap="round">\n      '
+        + "\n      ".join(paths)
+        + "\n    </g>"
+    )
+    return art, rows
 
 
 def main():
-    art_lines = [line.rstrip() for line in ASCII_FILE.read_text(encoding="utf-8").splitlines()]
-    while art_lines and not art_lines[0]:
-        art_lines.pop(0)
-    while art_lines and not art_lines[-1]:
-        art_lines.pop()
-
-    art_rows = []
-    art_size = 11.5
-    art_leading = 11.6
-    art_y = 88
-    for i, line in enumerate(art_lines):
-        y = art_y + i * art_leading
-        art_rows.append(
-            f'<text x="52" y="{y:.2f}" class="mono" font-size="{art_size}" '
-            f'fill="{art_color(i)}" xml:space="preserve">{escape(line)}</text>'
-        )
+    art, art_row_count = build_art()
 
     rows = []
     panel_x = 484
@@ -158,7 +185,7 @@ def main():
     svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
   <title id="title">KlockSmith terminal profile</title>
-  <desc id="desc">Dark terminal window with a gold, cream, and coral ASCII portrait of Luffy in a straw hat and terminal profile details for Zohair3, also known as KlockSmith.</desc>
+  <desc id="desc">Dark terminal window with a full-color dot-matrix portrait of Luffy in a straw hat, converted from Zohair3's GitHub avatar, and terminal profile details for Zohair3, also known as KlockSmith.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="{BG_TOP}"/>
@@ -187,7 +214,7 @@ def main():
     <text x="580" y="34" text-anchor="middle" class="mono" font-size="12" fill="#8b9bb0">zohair3@github — zsh — ~/singularity</text>
     <text x="1116" y="34" text-anchor="end" class="mono" font-size="12" fill="{DIM}">80×24</text>
 
-    {''.join(art_rows)}
+    {art}
     {''.join(rows)}
   </g>
   <rect x="8" y="8" width="1144" height="634" rx="22" fill="none" stroke="{BORDER}" stroke-width="1.5"/>
@@ -195,7 +222,7 @@ def main():
 </svg>
 '''
     OUT_FILE.write_text(svg, encoding="utf-8")
-    print(f"wrote {OUT_FILE} ({len(svg)} bytes, {len(art_lines)} art rows)")
+    print(f"wrote {OUT_FILE} ({len(svg)} bytes, {art_row_count} art rows)")
 
 
 if __name__ == "__main__":
